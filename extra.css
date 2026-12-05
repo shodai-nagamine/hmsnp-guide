@@ -15,3 +15,4 @@ article.body h3:is([id^="推測"]){color:var(--mid)}
   #panel{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:60vh}
   .srclist,.about{padding:20px}
 }
+article.body blockquote p{text-align:left}

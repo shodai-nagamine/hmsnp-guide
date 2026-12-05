@@ -1,6 +1,6 @@
 // HMSN-P 調査資料のビューア。content.md を読み、〔S01〕〔L01〕の印を押すと出典をパネルに出す。
 const $ = (s) => document.querySelector(s);
-let MD = "", SRC = {};
+let MD = "", EASY = "", SRC = {};
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const slug = (s) => s.replace(/[\s　]+/g, "-").replace(/[^\p{L}\p{N}-]/gu, "");
@@ -27,8 +27,8 @@ function decorate(html) {
     `<button class="ev ${id[0]}" data-id="${id}" title="${esc(SRC[id]?.title || id)}">${id}</button>`);
 }
 
-function showDoc() {
-  const html = decorate(marked.parse(MD));
+function showDoc(md = MD) {
+  const html = decorate(marked.parse(md));
   $("#app").innerHTML = `<div class="reader"><div class="toc" id="toc"></div><article class="body">${html}</article></div>`;
   const toc = [];
   document.querySelectorAll("article.body h2, article.body h3").forEach((h) => {
@@ -76,20 +76,21 @@ function showAbout() {
   <p>HMSN-P（近位筋優位遺伝性運動感覚ニューロパチー／沖縄型神経原性筋萎縮症）について、公開されている統計・行政資料・学術論文・当事者団体の情報を集め、<b>事実（出典つき）</b>と<b>推測・未確認</b>を分けて整理した調査資料です。</p>
   <p>本文中の〔S01〕〔L01〕などの印を押すと、出典が開きます。学術論文は PubMed で書誌を確かめたものだけを載せています。</p>
   <p>患者さん個人の情報は載せていません。医療上の判断には使わず、診断や治療は専門の医療機関にご相談ください。</p>
+  <p>「やさしい解説」は一般の方向け、「詳しい資料」は統計・制度・論文を出典つきで整理した調査資料です。</p>
   <p>情報は2026年12月5日時点のものです。署名の数などは日々変わります。</p></div>`;
 }
 
 function route() {
-  const v = (location.hash.match(/^#\/(\w+)/) || [, "doc"])[1];
+  const v = (location.hash.match(/^#\/(\w+)/) || [, "easy"])[1];
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === v));
   closePanel();
-  ({ doc: showDoc, src: showSrc, about: showAbout }[v] || showDoc)();
+  ({ easy: () => showDoc(EASY), doc: () => showDoc(MD), src: showSrc, about: showAbout }[v] || (() => showDoc(EASY)))();
   window.scrollTo(0, 0);
 }
 
 (async () => {
-  MD = await (await fetch("content.md", { cache: "no-cache" })).text();
-  SRC = parseSources(MD);
+  [EASY, MD] = await Promise.all(["easy.md", "content.md"].map(async (f) => (await fetch(f, { cache: "no-cache" })).text()));
+  SRC = { ...parseSources(MD), ...parseSources(EASY) };
   $("#panelClose").onclick = closePanel;
   $("#backdrop").onclick = closePanel;
   addEventListener("hashchange", route);
